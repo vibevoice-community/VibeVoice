@@ -10,7 +10,7 @@ authors = [
 ]
 description = "A model for speech generation with an AR + diffusion architecture."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 classifiers = [
     "Programming Language :: Python :: 3",
     # "License :: OSI Approved :: MIT License",
@@ -33,8 +33,13 @@ dependencies = [
     "absl-py",
     "gradio==5.50.0",
     "av",
-    "aiortc"
+    "aiortc",
+    "uvicorn[standard]",
+    "fastapi",
+    "pydub",
+    "requests",
 ]
+
 
 [project.optional-dependencies]
 # Optional dependencies for streaming model web service
@@ -43,9 +48,13 @@ streaming-web = [
     "uvicorn[standard]",
 ]
 
+[project.entry-points."vllm.general_plugins"]
+vibevoice = "vllm_plugin:register_vibevoice"
+
 [project.urls]
 "Homepage" = "https://github.com/microsoft/VibeVoice"
 "Bug Tracker" = "https://github.com/microsoft/VibeVoice/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
+include = ["vibevoice*", "vllm_plugin*"]

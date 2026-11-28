@@ -20,6 +20,7 @@ from functools import wraps
 
 from vibevoice.modular.modeling_vibevoice_asr import VibeVoiceASRForConditionalGeneration
 from vibevoice.processor.vibevoice_asr_processor import VibeVoiceASRProcessor
+from vibevoice.processor.audio_utils import COMMON_AUDIO_EXTS
 
 
 class VibeVoiceASRBatchInference:
@@ -30,14 +31,14 @@ class VibeVoiceASRBatchInference:
         model_path: str, 
         device: str = "cuda", 
         dtype: torch.dtype = torch.bfloat16,
-        attn_implementation: str = "flash_attention_2"
+        attn_implementation: str = "sdpa"
     ):
         """
         Initialize the ASR batch inference pipeline.
         
         Args:
             model_path: Path to the pretrained model
-            device: Device to run inference on
+            device: Device to run inference on (cuda, mps, xpu, cpu, auto)
             dtype: Data type for model weights
             attn_implementation: Attention implementation to use ('flash_attention_2', 'sdpa', 'eager')
         """
@@ -442,8 +443,8 @@ def main():
     parser.add_argument(
         "--device", 
         type=str, 
-        default="cuda" if torch.cuda.is_available() else "cpu",
-        choices=["cuda", "cpu", "auto"],
+        default="cuda" if torch.cuda.is_available() else ("xpu" if torch.backends.xpu.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu") ),
+        choices=["cuda", "cpu", "mps","xpu", "auto"],
         help="Device to run inference on"
     )
     parser.add_argument(
@@ -473,11 +474,26 @@ def main():
     parser.add_argument(
         "--attn_implementation",
         type=str,
-        default="flash_attention_2",
-        help="Attention implementation to use (default: flash_attention_2)"
+        default="auto",
+        choices=["flash_attention_2", "sdpa", "eager", "auto"],
+        help="Attention implementation to use. 'auto' will select the best available for your device (flash_attention_2 for CUDA, sdpa for MPS/CPU/XPU)"
     )
     
     args = parser.parse_args()
+    
+    # Auto-detect best attention implementation based on device
+    if args.attn_implementation == "auto":
+        if args.device == "cuda" and torch.cuda.is_available():
+            try:
+                import flash_attn
+                args.attn_implementation = "flash_attention_2"
+            except ImportError:
+                print("flash_attn not installed, falling back to sdpa")
+                args.attn_implementation = "sdpa"
+        else:
+            # MPS/XPU/CPU don't support flash_attention_2
+            args.attn_implementation = "sdpa"
+        print(f"Auto-detected attention implementation: {args.attn_implementation}")
     
     # Collect audio files
     audio_files = []
@@ -487,9 +503,10 @@ def main():
         audio_files.extend(args.audio_files)
     
     if args.audio_dir:
-        import glob
-        for ext in ["*.wav", "*.mp3", "*.flac", "*.mp4", "*.m4a", "*.webm"]:
-            audio_files.extend(glob.glob(os.path.join(args.audio_dir, ext)))
+        supported = set(e.lower() for e in COMMON_AUDIO_EXTS)
+        for f in os.listdir(args.audio_dir):
+            if os.path.splitext(f)[1].lower() in supported:
+                audio_files.append(os.path.join(args.audio_dir, f))
     
     if args.dataset:
         concatenated_audio = load_dataset_and_concatenate(
@@ -514,10 +531,20 @@ def main():
         print(f"\nConcatenated dataset audios: {len(concatenated_audio)} audio(s)")
     
     # Initialize model
+    # Handle MPS device and dtype
+    if args.device == "mps":
+        model_dtype = torch.float32  # MPS works better with float32
+    elif args.device == "xpu":
+        model_dtype = torch.float32
+    elif args.device == "cpu":
+        model_dtype = torch.float32
+    else:
+        model_dtype = torch.bfloat16
+    
     asr = VibeVoiceASRBatchInference(
         model_path=args.model_path,
         device=args.device,
-        dtype=torch.bfloat16 if args.device != "cpu" else torch.float32,
+        dtype=model_dtype,
         attn_implementation=args.attn_implementation
     )
     
