@@ -34,6 +34,7 @@ Fine-tuning is now supported, which is incredibly powerful. You can adapt VibeVo
 
 ## Updates
 
+- **[2026-11-28]** Synced with upstream [microsoft/VibeVoice](https://github.com/microsoft/VibeVoice): VibeVoice-ASR streaming inference, vLLM ASR plugin (incl. streaming server), ASR LoRA finetuning, hotwords, transformers >= 4.57 compatibility for the streaming model, and assorted security/bug fixes. See [ASR docs](docs/vibevoice-asr.md), [ASR streaming](docs/vibevoice-asr-streaming.md), [vLLM ASR](docs/vibevoice-vllm-asr.md) and [ASR finetuning](finetuning-asr/README.md).
 - **[2026-08-27]** VibeVoice is part of Transformers 🤗 Check the model cards ([1.5B](https://huggingface.co/vibevoice/VibeVoice-1.5B-hf) and [7B](https://huggingface.co/vibevoice/VibeVoice-7B-hf)) for examples, including batched inference and torch compile ⚡
 - **[2026-06-12]** [Unofficial voice cloning](https://huggingface.co/mohammed-bahumaish/vibevoice-realtime-0.5b-with-encoder) for Streaming/Realtime model released by community member
 - **[2025-12-04]** Added support for VibeVoice-Streaming-0.5B model for real-time TTS!
@@ -58,6 +59,13 @@ Fine-tuning is now supported, which is incredibly powerful. You can adapt VibeVo
 | VibeVoice-Large (7B) | 32K | ~45 min | Up to 4 | [HF link](https://huggingface.co/vibevoice/VibeVoice-7B) |
 | VibeVoice-1.5B-hf | 64K | ~90 min | Up to 4 | [HF link](https://huggingface.co/vibevoice/VibeVoice-1.5B-hf) |
 | VibeVoice-7B-hf | 32K | ~45 min | Up to 4 | [HF link](https://huggingface.co/vibevoice/VibeVoice-7B-hf) |
+
+**Speech recognition (ASR):**
+
+| Model | Notes | Weight |
+|-------|-------|--------|
+| VibeVoice-ASR-7B | 60-min long-form ASR with speakers + timestamps, hotwords, 50+ languages ([docs](docs/vibevoice-asr.md)) | [HF link](https://huggingface.co/microsoft/VibeVoice-ASR) |
+| VibeVoice-ASR-Streaming-7B | Streaming ASR, emits text per audio chunk ([docs](docs/vibevoice-asr-streaming.md)) | [HF link](https://huggingface.co/microsoft/VibeVoice-ASR-Streaming-7B) |
 
 ### Model Comparison
 
